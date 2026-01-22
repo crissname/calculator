@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Калькулятор точки росы и вентиляции</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f8;
+        margin: 0;
+        padding: 10px;
+      }
+      .container {
+        max-width: 420px;
+        margin: auto;
+        background: #fff;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        font-size: 20px;
+        text-align: center;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+        font-weight: bold;
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        font-size: 16px;
+      }
+      button {
+        width: 100%;
+        padding: 12px;
+        margin-top: 15px;
+        font-size: 16px;
+        background: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+      }
+      .result {
+        margin-top: 15px;
+        padding: 10px;
+        background: #eef2f5;
+        border-radius: 8px;
+      }
+      .warning {
+        color: red;
+        font-weight: bold;
+      }
+      .ok {
+        color: green;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Точка росы и вентиляция</h1>
+
+      <label>Температура воздуха (°C)</label>
+      <input type="number" id="tAir" value="22" />
+
+      <label>Относительная влажность (%)</label>
+      <input type="number" id="humidity" value="50" />
+
+      <label>Температура стены (°C)</label>
+      <input type="number" id="tWall" value="16" />
+
+      <hr />
+
+      <label>Площадь помещения (м²)</label>
+      <input type="number" id="area" value="20" />
+
+      <label>Высота потолка (м)</label>
+      <input type="number" id="height" value="2.7" />
+
+      <label>Количество людей</label>
+      <input type="number" id="people" value="2" />
+
+      <button onclick="calculate()">Рассчитать</button>
+
+      <div class="result" id="output"></div>
+    </div>
+
+    <script>
+      function calculate() {
+        let T = parseFloat(document.getElementById("tAir").value);
+        let RH = parseFloat(document.getElementById("humidity").value);
+        let Twall = parseFloat(document.getElementById("tWall").value);
+
+        // Точка росы (формула Магнуса)
+        const a = 17.27;
+        const b = 237.7;
+        let alpha = (a * T) / (b + T) + Math.log(RH / 100);
+        let dewPoint = (b * alpha) / (a - alpha);
+
+        // Конденсат
+        let condensation = Twall <= dewPoint;
+
+        // Вентиляция
+        let area = parseFloat(document.getElementById("area").value);
+        let height = parseFloat(document.getElementById("height").value);
+        let people = parseInt(document.getElementById("people").value);
+
+        let volume = area * height; // м3
+        let airByPeople = people * 30; // м3/ч
+        let airByVolume = volume * 0.5; // кратность 0.5
+
+        let requiredAir = Math.max(airByPeople, airByVolume);
+
+        document.getElementById("output").innerHTML = `
+        <b>Точка росы:</b> ${dewPoint.toFixed(1)} °C<br>
+        <b>Температура стены:</b> ${Twall} °C<br><br>
+
+        ${
+          condensation
+            ? "<span class='warning'>⚠ Возможен конденсат на стене</span>"
+            : "<span class='ok'>✔ Конденсат не образуется</span>"
+        }
+
+        <hr>
+
+        <b>Объём помещения:</b> ${volume.toFixed(1)} м³<br>
+        <b>Необходимый воздухообмен:</b> ${requiredAir.toFixed(0)} м³/ч<br><br>
+
+        <b>Рекомендация:</b><br>
+        ${
+          requiredAir < 60
+            ? "Подойдёт бытовая приточная вентиляция или рекуператор"
+            : "Рекомендуется рекуператор или механическая вентиляция"
+        }
+    `;
+      }
+    </script>
+  </body>
+</html>
